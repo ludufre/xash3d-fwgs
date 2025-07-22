@@ -91,8 +91,7 @@ SUBDIRS = [
 	Subproject('3rdparty/nanogl',       lambda x: x.env.CLIENT and x.env.NANOGL),
 	Subproject('3rdparty/gl-wes-v2',    lambda x: x.env.CLIENT and x.env.GLWES),
 	Subproject('3rdparty/gl4es',        lambda x: x.env.CLIENT and x.env.GL4ES),
-	Subproject('ref/common',            lambda x: x.env.CLIENT),
-	Subproject('ref/gl',                lambda x: x.env.CLIENT and (x.env.GL or x.env.NANOGL or x.env.GLWES or x.env.GL4ES or x.env.GLES3COMPAT)),
+	Subproject('ref/gl',                lambda x: x.env.CLIENT and (x.env.GL or x.env.NANOGL or x.env.GLWES or x.env.GL4ES or x.env.GLES3COMPAT or x.env.WEBGL2)),
 	Subproject('ref/soft',              lambda x: x.env.CLIENT and x.env.SOFT),
 	Subproject('ref/null',              lambda x: x.env.CLIENT and x.env.NULL),
 	Subproject('3rdparty/bzip2',        lambda x: x.env.CLIENT and not x.env.HAVE_SYSTEM_BZ2),
@@ -101,7 +100,7 @@ SUBDIRS = [
 	Subproject('3rdparty/vorbis',       lambda x: x.env.CLIENT and (not x.env.HAVE_SYSTEM_VORBIS or not x.env.HAVE_SYSTEM_VORBISFILE)),
 	Subproject('3rdparty/opusfile',     lambda x: x.env.CLIENT and not x.env.HAVE_SYSTEM_OPUSFILE),
 	Subproject('3rdparty/maintui',      lambda x: x.env.CLIENT and x.env.TUI),
-	Subproject('3rdparty/mainui',       lambda x: x.env.CLIENT and x.env.DEST_OS != 'android'),
+	Subproject('3rdparty/mainui',       lambda x: x.env.CLIENT),
 	Subproject('3rdparty/vgui_support', lambda x: x.env.CLIENT),
 	Subproject('3rdparty/MultiEmulator',lambda x: x.env.CLIENT),
 #	Subproject('3rdparty/freevgui',     lambda x: x.env.CLIENT),
@@ -125,6 +124,7 @@ REFDLLS = [
 	RefDll('gles2', False, 'GLWES'),
 	RefDll('gl4es', False),
 	RefDll('gles3compat', False, 'GLES3COMPAT'),
+	RefDll('webgl2', False, 'WEBGL2'),
 	RefDll('null', False),
 ]
 
@@ -264,9 +264,8 @@ def configure(conf):
 		conf.options.LOW_MEMORY       = 1
 		enforce_pic = False
 	elif conf.env.DEST_OS == 'emscripten':
-		conf.options.BUILD_BUNDLED_DEPS = True
-		conf.options.GLES3COMPAT      = True
 		conf.options.GL               = False
+		conf.options.WEBGL2           = True
 
 	# psvita needs -fPIC set manually and static builds are incompatible with -fPIC
 	enforce_pic = conf.env.DEST_OS != 'psvita' and not conf.env.STATIC_LINKING
@@ -432,6 +431,7 @@ def configure(conf):
 			conf.env.RPATH_ST = '-Wl,-z,origin,-rpath,%s'
 			conf.env.DEFAULT_RPATH = '$ORIGIN'
 		elif conf.env.DEST_OS == 'irix':
+			linkflags.append('-Wl,-rpath-link=/usr/lib32')
 			conf.env.DEFAULT_RPATH = '/usr/lib32:/usr/sgug/lib32'
 		elif conf.env.DEST_OS == 'darwin':
 			conf.env.DEFAULT_RPATH = '@loader_path'
@@ -528,13 +528,7 @@ int main(int argc, char **argv) { return opus_tagcompare(argv[0], argv[1]); }'''
 
 			# search for opus 1.4 only, it has fixes for custom modes
 			# 1.5 breaks custom modes: https://github.com/xiph/opus/issues/374
-			have_opus = conf.check_cfg(package='opus', uselib_store='opus', args=['opus = 1.4', '--cflags', '--libs'], mandatory=False)
-
-			# 1.6.1 fixes them again
-			if not have_opus:
-				have_opus = conf.check_cfg(package='opus', uselib_store='opus', args=['opus >= 1.6.1', '--cflags', '--libs'], mandatory=False)
-
-			if have_opus:
+			if conf.check_cfg(package='opus', uselib_store='opus', args='opus = 1.4 --cflags --libs', mandatory=False):
 				# now try to link with export that only exists with CUSTOM_MODES defined
 				frag='''#include <opus_custom.h>
 int main(void) { return !opus_custom_encoder_init((OpusCustomEncoder *)1, (const OpusCustomMode *)1, 1); }'''
@@ -556,10 +550,6 @@ int main(void) { return (int)BZ2_bzlibVersion(); }'''
 		conf.add_subproject(i.name)
 
 def build(bld):
-	# enable progress bar mode if stdout is a terminal
-	if not bld.progress_bar and sys.stdout.isatty():
-		bld.progress_bar = 1
-
 	if bld.env.WAFCACHE:
 		bld.load('wafcache')
 
