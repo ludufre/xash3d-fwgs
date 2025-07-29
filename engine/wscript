@@ -277,7 +277,7 @@ def build(bld):
 						  '-sUSE_WEBGL2=1', '-sMIN_WEBGL_VERSION=2', '-sMAX_WEBGL_VERSION=2', '-sFULL_ES2=1',
 						  '-sEXPORTED_RUNTIME_METHODS=callMain,addRunDependency,removeRunDependency,ccall,FS',
 						  f'--js-library={netjs_node.abspath()}', '-sSTACK_OVERFLOW_CHECK=1', '-sMODULARIZE=1',
-						  '-sEXPORT_NAME=Xash3D',  '-sAUTO_JS_LIBRARIES=0',]
+						  '-sEXPORT_NAME=Xash3D',  '-sAUTO_JS_LIBRARIES=0', '--js-library=../engine/platform/emscripten/net_emscripten.js']
 
 		f(source = source,
 			target = 'xash',
