@@ -612,7 +612,7 @@ def options(opt):
 		help='enable building for PlayStation Portable, format: --psp=<module type>,<fw version>,<render type>, example: --psp=prx,660,HW')
 
 def configure(conf):
-	if 'CROSS_COMPILE' in conf.environ:
+	if 'CROSS_COMPILE' in conf.environ and not conf.options.EMSCRIPTEN:
 		toolchain_path = conf.environ['CROSS_COMPILE']
 		conf.environ['CC'] = toolchain_path + 'cc'
 		conf.environ['CXX'] = toolchain_path + 'c++'
