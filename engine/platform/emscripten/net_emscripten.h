@@ -38,7 +38,7 @@ GNU General Public License for more details.
 #define getaddrinfo emscripten_net_getaddrinfo
 
 extern int emscripten_net_recvfrom( int, void *__restrict, size_t, int, struct sockaddr *__restrict, int *__restrict );
-extern int emscripten_net_sendto ( int, const void *, size_t, int, const struct sockaddr *, int );
+extern int emscripten_net_sendto ( int,	char **packets,	size_t *sizes, int,	int, const struct sockaddr_storage *to,	size_t );
 extern int emscripten_net_socket( int, int, int );
 extern struct hostent *emscripten_net_gethostbyname( const char * );
 extern int emscripten_net_gethostname( char *, size_t );
