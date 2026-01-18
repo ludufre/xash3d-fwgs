@@ -438,6 +438,10 @@ def configure(conf):
 		else:
 			conf.env.DEFAULT_RPATH = '$ORIGIN'
 
+	# Add webgl2 renderer for emscripten builds
+	if conf.env.DEST_OS == 'emscripten':
+		REFDLLS.insert(-1, RefDll('webgl2', False, 'WEBGL2'))
+
 	setattr(conf, 'refdlls', REFDLLS)
 
 	for refdll in REFDLLS:
