@@ -652,16 +652,6 @@ void VID_RestoreScreenResolution( window_mode_t window_mode )
 	}
 #endif // !XASH_MOBILE_PLATFORM
 }
-// Function to check if the rectangle fits in any display
-static qboolean RectFitsInAnyDisplay( const SDL_Rect *rect, const SDL_Rect *display_rects, int num_displays )
-{
-	for( int i = 0; i < num_displays; i++ )
-	{
-		if( RectFitsInDisplay( rect, &display_rects[i] ))
-			return true; // Rectangle fits in this display
-	}
-	return false; // Rectangle does not fit in any display
-}
 
 /*
 =================
@@ -684,6 +674,10 @@ static rserr_t VID_CreateWindow( const int input_width, const int input_height, 
 
 	if( vid_maximized.value )
 		SetBits( flags, SDL_WINDOW_MAXIMIZED );
+
+#if XASH_EMSCRIPTEN // chromium based browsers have a bug with dynamic alpha channel attribute update.
+	SDL_GL_SetAttribute( SDL_GL_ALPHA_SIZE, 0 );
+#endif
 
 	// by default we create window in windowed mode because we don't know
 	// if window creation failed because of invalid video mode or any other reason
